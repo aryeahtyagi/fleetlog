@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#f5f3ee;--surface:#fff;--surface2:#f0ede6;--border:#e0dbd2;--border2:#c9c4bb;
+  --text:#1c1a17;--text2:#6b6760;--text3:#a09d99;
+  --accent:#bf4e0a;--accent-light:#fdf1ea;--accent-border:#f0b080;
+  --green:#2d6a10;--green-bg:#e8f3dc;--green-border:#b0d890;
+  --red:#922828;--red-bg:#fceaea;--red-border:#f0aaaa;
+  --blue:#1059a0;--blue-bg:#e5f0fb;--blue-border:#a0c8f0;
+  --amber:#a06010;--amber-bg:#faebd8;--amber-border:#f0c080;
+  --purple:#4a2d8f;--purple-bg:#eeebfc;--purple-border:#c5baf4;
+  --r:8px;--rlg:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Georgia',serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh;}
+
+#login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--text);}
+.login-box{background:var(--surface);border-radius:var(--rlg);padding:36px 32px;width:100%;max-width:380px;border:1px solid var(--border);}
+.login-logo{font-size:22px;letter-spacing:.08em;text-transform:uppercase;text-align:center;margin-bottom:6px;}
+.login-logo em{color:var(--accent);font-style:normal;}
+.login-sub{text-align:center;font-size:12px;color:var(--text2);margin-bottom:28px;letter-spacing:.04em;}
+.login-err{background:var(--red-bg);border:1px solid var(--red-border);color:var(--red);font-size:12px;padding:8px 12px;border-radius:var(--r);margin-bottom:14px;display:none;}
+
+#app-shell{display:none;}
+.app-bar{background:var(--text);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:50px;position:sticky;top:0;z-index:100;}
+.logo{font-size:15px;letter-spacing:.06em;text-transform:uppercase;}
+.logo em{color:var(--accent-border);font-style:normal;}
+.bar-right{display:flex;align-items:center;gap:12px;}
+.user-chip{font-size:12px;color:rgba(255,255,255,.75);display:flex;align-items:center;gap:6px;}
+.user-avatar{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;flex-shrink:0;}
+.bar-btn{font-size:11px;padding:3px 12px;border:1px solid rgba(255,255,255,.3);border-radius:20px;cursor:pointer;color:#fff;background:transparent;font-family:inherit;transition:.2s;}
+.bar-btn:hover{background:rgba(255,255,255,.12);}
+.bar-btn.on{background:var(--accent);border-color:var(--accent);}
+
+.tabs{background:var(--surface);border-bottom:1px solid var(--border);display:flex;padding:0 20px;overflow-x:auto;}
+.tab{padding:11px 16px;font-size:13px;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;color:var(--text2);background:none;border-top:none;border-left:none;border-right:none;font-family:inherit;transition:.15s;}
+.tab:hover{color:var(--text);}
+.tab.on{color:var(--accent);border-bottom-color:var(--accent);}
+
+.main{max-width:1100px;margin:0 auto;padding:20px;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--rlg);padding:18px;margin-bottom:14px;}
+.card-head{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--text2);margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+
+.fg{display:flex;flex-direction:column;gap:4px;position:relative;}
+.fl{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);}
+.fi{padding:8px 10px;border:1px solid var(--border);border-radius:var(--r);font-size:13px;background:var(--surface);color:var(--text);font-family:inherit;transition:border-color .15s;width:100%;}
+.fi:focus{outline:none;border-color:var(--accent);}
+.fi[readonly]{background:var(--surface2);}
+textarea.fi{resize:vertical;min-height:60px;}
+select.fi{cursor:pointer;}
+
+.grid{display:grid;gap:10px;}
+.g2{grid-template-columns:repeat(2,1fr);}
+.g3{grid-template-columns:repeat(3,1fr);}
+.gauto{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));}
+
+.rate-row{display:flex;gap:8px;align-items:flex-end;}
+.rate-seg{display:flex;border:1px solid var(--border);border-radius:var(--r);overflow:hidden;height:36px;}
+.rate-seg button{flex:1;border:none;background:none;font-family:inherit;font-size:12px;cursor:pointer;padding:0 10px;color:var(--text2);transition:.15s;white-space:nowrap;}
+.rate-seg button.sel{background:var(--accent);color:#fff;}
+
+.balance-seg{display:flex;border:1px solid var(--border);border-radius:var(--r);overflow:hidden;height:36px;}
+.balance-seg button{flex:1;border:none;background:none;font-family:inherit;font-size:12px;cursor:pointer;color:var(--text2);transition:.15s;}
+.balance-seg button.sel-return{background:var(--green);color:#fff;}
+.balance-seg button.sel-topay{background:var(--amber);color:#fff;}
+
+.ac-list{position:absolute;top:100%;left:0;right:0;background:var(--surface);border:1px solid var(--border2);border-top:none;border-radius:0 0 var(--r) var(--r);z-index:50;max-height:150px;overflow-y:auto;box-shadow:0 4px 12px rgba(0,0,0,.08);}
+.ac-item{padding:7px 10px;font-size:13px;cursor:pointer;display:flex;flex-direction:column;}
+.ac-item:hover{background:var(--surface2);}
+.ac-item small{font-size:11px;color:var(--text2);}
+
+.btn{padding:8px 16px;border-radius:var(--r);font-size:13px;cursor:pointer;font-family:inherit;transition:.15s;border:1px solid var(--border2);background:var(--surface);color:var(--text);}
+.btn:hover{background:var(--surface2);}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent);}
+.btn-primary:hover{background:#a03f08;}
+.btn-sm{padding:4px 11px;font-size:12px;}
+.btn-green{color:var(--green);border-color:var(--green-border);}
+.btn-green:hover{background:var(--green-bg);}
+.btn-red{color:var(--red);border-color:var(--red-border);}
+.btn-red:hover{background:var(--red-bg);}
+.btn-blue{color:var(--blue);border-color:var(--blue-border);}
+.btn-blue:hover{background:var(--blue-bg);}
+.btn-amber{color:var(--amber);border-color:var(--amber-border);}
+.btn-amber:hover{background:var(--amber-bg);}
+.btn-purple{color:var(--purple);border-color:var(--purple-border);}
+.btn-purple:hover{background:var(--purple-bg);}
+
+.act-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px;}
+
+.msg-box{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:14px;font-size:13px;line-height:1.8;white-space:pre-wrap;position:relative;margin-top:14px;font-family:monospace;}
+.msg-copy{position:absolute;top:8px;right:8px;padding:3px 10px;font-size:11px;background:var(--surface);border:1px solid var(--border2);border-radius:6px;cursor:pointer;font-family:'Georgia',serif;color:var(--text2);}
+.msg-copy:hover{color:var(--accent);}
+
+.tbl-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th{background:var(--surface2);text-align:left;padding:7px 9px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--text2);border-bottom:1px solid var(--border);white-space:nowrap;}
+td{padding:8px 9px;border-bottom:1px solid var(--border);vertical-align:middle;}
+tr:hover td{background:var(--accent-light);}
+tr.flagged-row td{background:#fff8f4;}
+.date-group-head{background:var(--surface2);padding:6px 10px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);border-bottom:1px solid var(--border);}
+
+.filter-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;}
+.search-fi{flex:1;min-width:160px;}
+
+.stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:16px;}
+.stat{background:var(--surface2);border-radius:var(--r);padding:10px 12px;}
+.stat-lbl{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--text2);margin-bottom:3px;}
+.stat-val{font-size:20px;}
+
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;}
+.b-green{background:var(--green-bg);color:var(--green);}
+.b-amber{background:var(--amber-bg);color:var(--amber);}
+.b-red{background:var(--red-bg);color:var(--red);}
+.b-blue{background:var(--blue-bg);color:var(--blue);}
+.b-gray{background:var(--surface2);color:var(--text2);}
+.b-purple{background:var(--purple-bg);color:var(--purple);}
+
+.rec-by{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--text2);}
+.rec-by-dot{width:16px;height:16px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:9px;color:#fff;flex-shrink:0;}
+
+.backdrop{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;}
+.modal{background:var(--surface);border-radius:var(--rlg);padding:22px;max-width:500px;width:100%;max-height:90vh;overflow-y:auto;border:1px solid var(--border);}
+.modal-title{font-size:15px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+
+/* â”€â”€ FLAG COMMENT THREAD â”€â”€ */
+.comment-thread{display:flex;flex-direction:column;gap:0;margin-bottom:12px;max-height:260px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--r);background:var(--surface);}
+.comment-empty{padding:20px;text-align:center;font-size:12px;color:var(--text3);}
+.comment-item{padding:10px 12px;border-bottom:1px solid var(--border);}
+.comment-item:last-child{border-bottom:none;}
+.comment-header{display:flex;align-items:center;gap:7px;margin-bottom:5px;}
+.comment-avatar{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;color:#fff;flex-shrink:0;}
+.comment-author{font-size:12px;font-weight:normal;color:var(--text);}
+.comment-time{font-size:11px;color:var(--text3);margin-left:auto;}
+.comment-body{font-size:13px;color:var(--text);line-height:1.55;padding-left:29px;}
+.comment-input-row{display:flex;gap:8px;align-items:flex-end;margin-top:4px;}
+.comment-input-row textarea{flex:1;min-height:52px;}
+.comment-input-row .btn{align-self:flex-end;flex-shrink:0;}
+
+/* flag type color map */
+.flag-type-pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;}
+.ft-Payment{background:#fceaea;color:#922828;}
+.ft-Document{background:#e5f0fb;color:#1059a0;}
+.ft-Dispute{background:#faebd8;color:#a06010;}
+.ft-Loading{background:#e8f3dc;color:#2d6a10;}
+.ft-Unloading{background:#eeebfc;color:#4a2d8f;}
+.ft-Other{background:#f0ede6;color:#6b6760;}
+
+.ml-list{display:flex;flex-direction:column;gap:5px;max-height:240px;overflow-y:auto;margin-bottom:10px;}
+.ml-row{display:grid;align-items:center;background:var(--surface2);border-radius:6px;padding:6px 8px;font-size:12px;gap:8px;}
+.ml-row.veh-row{grid-template-columns:1fr 1fr 1fr auto;}
+.ml-row.own-row{grid-template-columns:1fr 1fr auto;}
+.ml-row.party-row{grid-template-columns:1fr auto;}
+.ml-key{font-family:monospace;font-size:12px;}
+.ml-val{color:var(--text2);}
+.ml-col-head{display:grid;align-items:center;gap:8px;padding:0 8px 4px;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);}
+.ml-col-head.veh-ch{grid-template-columns:1fr 1fr 1fr auto;}
+.ml-col-head.own-ch{grid-template-columns:1fr 1fr auto;}
+.ml-col-head.party-ch{grid-template-columns:1fr auto;}
+.add-row{display:flex;gap:6px;flex-wrap:wrap;}
+.add-row .fi{flex:1;min-width:90px;}
+
+.user-table{width:100%;border-collapse:collapse;font-size:13px;}
+.user-table th{text-align:left;padding:8px 10px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--text2);border-bottom:1px solid var(--border);background:var(--surface2);}
+.user-table td{padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:middle;}
+.user-table tr:hover td{background:var(--accent-light);}
+
+.pw-wrap{position:relative;}
+.pw-wrap .fi{padding-right:36px;}
+.pw-eye{position:absolute;right:10px;top:50%;transform:translateY(-50%);cursor:pointer;color:var(--text3);font-size:14px;user-select:none;}
+
+.empty{text-align:center;padding:36px;color:var(--text3);font-size:13px;}
+.row-acts{display:flex;gap:5px;align-items:center;}
+.toast{position:fixed;bottom:18px;right:18px;background:var(--text);color:#fff;padding:9px 16px;border-radius:var(--r);font-size:13px;z-index:300;opacity:0;transition:opacity .2s;pointer-events:none;}
+.toast.show{opacity:1;}
+
+.divider{border:none;border-top:1px solid var(--border);margin:14px 0;}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">Fleet<em>.</em>Log</div>
+    <div class="login-sub">Anand Transport Â· Internal Portal</div>
+    <div class="login-err" id="login-err">Invalid login ID or password.</div>
+    <div class="fg" style="margin-bottom:10px">
+      <label class="fl">Login ID</label>
+      <input class="fi" id="login-id" placeholder="Enter your login ID" autocomplete="username" onkeydown="if(event.key==='Enter')doLogin()"/>
+    </div>
+    <div class="fg" style="margin-bottom:18px">
+      <label class="fl">Password</label>
+      <div class="pw-wrap">
+        <input class="fi" id="login-pw" type="password" placeholder="Enter password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"/>
+        <span class="pw-eye" onclick="togglePw('login-pw',this)">👁</span>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="doLogin()">Sign In</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app-shell">
+<div class="app-bar">
+  <div class="logo">Fleet<em>.</em>Log</div>
+  <div class="bar-right">
+    <div class="user-chip">
+      <div class="user-avatar" id="bar-avatar"></div>
+      <span id="bar-username"></span>
+      <span id="bar-rolebadge" class="badge" style="margin-left:2px"></span>
+    </div>
+    <button class="bar-btn" id="adminPanelBtn" style="display:none" onclick="goTab('master',this)">Admin Panel</button>
+    <button class="bar-btn" onclick="doLogout()">Sign Out</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab on"  onclick="goTab('confirm',this)">Load Confirmation</button>
+  <button class="tab"     onclick="goTab('query',this)">Query / Enquiry</button>
+  <button class="tab"     onclick="goTab('conf-rec',this)">Confirmed Loads</button>
+  <button class="tab"     onclick="goTab('qry-rec',this)">Query Records</button>
+  <button class="tab" id="masterTabNav" style="display:none" onclick="goTab('master',this)">Master Lists</button>
+</div>
+
+<div class="main">
+
+<!-- LOAD CONFIRMATION FORM -->
+<div id="tab-confirm">
+<div class="card">
+  <div class="card-head">New Load Confirmation</div>
+  <div class="grid gauto">
+    <div class="fg"><label class="fl">Date *</label><input class="fi" id="c-date" type="date"/></div>
+    <div class="fg" id="acg-cveh">
+      <label class="fl">Vehicle Number *</label>
+      <input class="fi" id="c-veh" placeholder="MH12AB-1234" oninput="fmtVeh('c-veh');acSearch('c-veh','vehicle','acg-cveh')" onblur="hideAc('acg-cveh')" autocomplete="off"/>
+      <div class="ac-list" id="acg-cveh-list" style="display:none"></div>
+    </div>
+    <div class="fg"><label class="fl">Tonnage (MT)</label><input class="fi" id="c-ton" type="number" step="0.1" placeholder="e.g. 20"/></div>
+    <div class="fg"><label class="fl">Load From</label><input class="fi" id="c-from" placeholder="Origin city"/></div>
+    <div class="fg"><label class="fl">Load To</label><input class="fi" id="c-to" placeholder="Destination city"/></div>
+    <div class="fg">
+      <label class="fl">Rate (â‚¹)</label>
+      <div class="rate-row">
+        <input class="fi" id="c-rate" type="number" placeholder="0" style="flex:1"/>
+        <div class="rate-seg">
+          <button id="rt-pmt" class="sel" onclick="setRateType('pmt')">Per MT</button>
+          <button id="rt-fix" onclick="setRateType('fix')">Fixed</button>
+        </div>
+      </div>
+    </div>
+    <div class="fg"><label class="fl">Margin (â‚¹)</label><input class="fi" id="c-margin" type="number" placeholder="0"/></div>
+    <div class="fg" id="acg-cparty">
+      <label class="fl">Party Name *</label>
+      <input class="fi" id="c-party" placeholder="Party / Company" oninput="acSearch('c-party','party','acg-cparty')" onblur="hideAc('acg-cparty')" autocomplete="off"/>
+      <div class="ac-list" id="acg-cparty-list" style="display:none"></div>
+    </div>
+    <div class="fg"><label class="fl">Advance (â‚¹)</label><input class="fi" id="c-advance" type="text" placeholder="â‚¹0" oninput="fmtAdvance('c-advance')"/></div>
+    <div class="fg">
+      <label class="fl">Balance</label>
+      <div class="balance-seg">
+        <button id="bal-return" onclick="setBalance('Return')">Return</button>
+        <button id="bal-topay"  onclick="setBalance('To Pay')">To Pay</button>
+      </div>
+    </div>
+    <div class="fg"><label class="fl">Driver Contact</label><input class="fi" id="c-dcon" type="tel" maxlength="10" placeholder="10-digit" oninput="numOnly('c-dcon')"/></div>
+    <div class="fg"><label class="fl">Driver Name</label><input class="fi" id="c-dname" placeholder="Driver's name"/></div>
+    <div class="fg"><label class="fl">Owner Contact</label><input class="fi" id="c-ocon" type="tel" maxlength="10" placeholder="10-digit" oninput="numOnly('c-ocon');fillOwnerName('c-ocon','c-oname')"/></div>
+    <div class="fg" id="acg-cown">
+      <label class="fl">Owner Name</label>
+      <input class="fi" id="c-oname" placeholder="Auto-filled or type" oninput="acSearch('c-oname','owner','acg-cown')" onblur="hideAc('acg-cown')" autocomplete="off"/>
+      <div class="ac-list" id="acg-cown-list" style="display:none"></div>
+    </div>
+  </div>
+  <div class="act-row">
+    <button class="btn btn-primary" onclick="submitConfirm()">Submit & Generate Message</button>
+    <button class="btn" onclick="clearConfirm()">Clear</button>
+  </div>
+</div>
+<div id="msg-area" style="display:none">
+  <div class="card">
+    <div class="card-head">Generated Message</div>
+    <div class="msg-box"><button class="msg-copy" onclick="copyMsg('msg-content')">Copy</button><span id="msg-content"></span></div>
+  </div>
+</div>
+</div>
+
+<!-- QUERY FORM -->
+<div id="tab-query" style="display:none">
+<div class="card">
+  <div class="card-head">Vehicle Enquiry Entry</div>
+  <div class="grid gauto">
+    <div class="fg"><label class="fl">Date</label><input class="fi" id="q-date" type="date"/></div>
+    <div class="fg" id="acg-qveh">
+      <label class="fl">Vehicle Number</label>
+      <input class="fi" id="q-veh" placeholder="MH12AB-1234" oninput="fmtVeh('q-veh');acSearch('q-veh','vehicle','acg-qveh')" onblur="hideAc('acg-qveh')" autocomplete="off"/>
+      <div class="ac-list" id="acg-qveh-list" style="display:none"></div>
+    </div>
+    <div class="fg"><label class="fl">Tonnage (MT)</label><input class="fi" id="q-ton" type="number" step="0.1" placeholder="e.g. 18"/></div>
+    <div class="fg"><label class="fl">Driver Number</label><input class="fi" id="q-dcon" type="tel" maxlength="10" placeholder="10-digit" oninput="numOnly('q-dcon')"/></div>
+    <div class="fg"><label class="fl">Current Location</label><input class="fi" id="q-loc" placeholder="Where is the vehicle?"/></div>
+    <div class="fg"><label class="fl">Load To (Destination)</label><input class="fi" id="q-dest" placeholder="Desired destination"/></div>
+  </div>
+  <div class="act-row">
+    <button class="btn btn-primary" onclick="submitQuery()">Save Query</button>
+    <button class="btn" onclick="clearQuery()">Clear</button>
+  </div>
+</div>
+</div>
+
+<!-- CONFIRMED LOADS -->
+<div id="tab-conf-rec" style="display:none">
+  <div class="stat-row" id="conf-stats"></div>
+  <div class="card">
+    <div class="card-head">
+      <span>Confirmed Load Records</span>
+      <button class="btn btn-green btn-sm" id="conf-export-btn" onclick="exportExcel('confirmed')" style="display:none">Export Excel</button>
+    </div>
+    <div class="filter-bar">
+      <input class="fi search-fi" id="conf-search" placeholder="Search vehicle, party, route, recorded byâ€¦" oninput="renderConfirmed()"/>
+      <input class="fi" type="date" id="conf-fdate" onchange="renderConfirmed()" style="width:148px"/>
+      <select class="fi" id="conf-fparty" onchange="renderConfirmed()" style="width:150px"><option value="">All Parties</option></select>
+      <select class="fi" id="conf-fuser" onchange="renderConfirmed()" style="width:140px"><option value="">All Users</option></select>
+      <select class="fi" id="conf-fstatus" onchange="renderConfirmed()" style="width:120px">
+        <option value="">All</option><option value="flagged">Flagged</option><option value="ok">Not Flagged</option>
+      </select>
+    </div>
+    <div class="tbl-wrap">
+      <table><thead><tr>
+        <th>Vehicle</th><th>Tonnage</th><th>Route</th><th>Rate</th><th>Party</th>
+        <th>Advance</th><th>Balance</th><th>Driver</th><th>Owner</th><th>Recorded By</th><th>Flag</th><th>Actions</th>
+      </tr></thead><tbody id="conf-tbody"></tbody></table>
+    </div>
+    <div class="empty" id="conf-empty">No confirmed load records yet.</div>
+  </div>
+</div>
+
+<!-- QUERY RECORDS -->
+<div id="tab-qry-rec" style="display:none">
+  <div class="card">
+    <div class="card-head">
+      <span>Query / Enquiry Records</span>
+      <button class="btn btn-green btn-sm" id="qry-export-btn" onclick="exportExcel('query')" style="display:none">Export Excel</button>
+    </div>
+    <div class="filter-bar">
+      <input class="fi search-fi" id="qr-search" placeholder="Search vehicle, location, recorded byâ€¦" oninput="renderQueryRecords()"/>
+      <input class="fi" type="date" id="qr-fdate" onchange="renderQueryRecords()" style="width:148px"/>
+      <select class="fi" id="qr-fuser" onchange="renderQueryRecords()" style="width:140px"><option value="">All Users</option></select>
+    </div>
+    <div class="tbl-wrap">
+      <table><thead><tr>
+        <th>Date</th><th>Vehicle</th><th>Tonnage</th><th>Driver No.</th><th>Current Location</th><th>Load To</th><th>Recorded By</th><th>Status</th><th>Actions</th>
+      </tr></thead><tbody id="qr-tbody"></tbody></table>
+    </div>
+    <div class="empty" id="qr-empty">No query records yet.</div>
+  </div>
+</div>
+
+<!-- MASTER / ADMIN PANEL -->
+<div id="tab-master" style="display:none">
+  <div class="card">
+    <div class="card-head"><span>User Management <span id="user-count-badge" class="badge b-gray"></span></span></div>
+    <div style="overflow-x:auto;margin-bottom:14px"><table class="user-table" id="user-table-el"></table></div>
+    <button class="btn btn-purple btn-sm" id="add-user-btn" onclick="openUserModal(null)">+ Add Employee</button>
+  </div>
+  <div class="grid g3" style="gap:14px">
+    <div class="card">
+      <div class="card-head">Party List</div>
+      <div class="ml-col-head party-ch"><span>Party Name</span><span></span></div>
+      <div class="ml-list" id="ml-party"></div>
+      <div class="add-row"><input class="fi" id="ml-party-in" placeholder="Party nameâ€¦"/><button class="btn btn-primary btn-sm" onclick="mlAdd('party')">Add</button></div>
+    </div>
+    <div class="card">
+      <div class="card-head">Vehicle List</div>
+      <div class="ml-col-head veh-ch"><span>Vehicle No.</span><span>Owner Contact</span><span>Owner Name</span><span></span></div>
+      <div class="ml-list" id="ml-vehicle"></div>
+      <div class="add-row">
+        <input class="fi" id="ml-veh-no" placeholder="Vehicle No."/>
+        <input class="fi" id="ml-veh-con" placeholder="Owner Contact" type="tel" maxlength="10" oninput="numOnly('ml-veh-con');mlAutoOwnerName()"/>
+        <input class="fi" id="ml-veh-own" placeholder="Owner Name"/>
+        <button class="btn btn-primary btn-sm" onclick="mlAdd('vehicle')">Add</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head">Owner List</div>
+      <div class="ml-col-head own-ch"><span>Contact No.</span><span>Owner Name</span><span></span></div>
+      <div class="ml-list" id="ml-owner"></div>
+      <div class="add-row">
+        <input class="fi" id="ml-own-con" placeholder="Contact No." type="tel" maxlength="10" oninput="numOnly('ml-own-con')"/>
+        <input class="fi" id="ml-own-name" placeholder="Owner Name"/>
+        <button class="btn btn-primary btn-sm" onclick="mlAdd('owner')">Add</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+</div><!-- /app-shell -->
+
+<!-- â•â• FLAG MODAL â•â• -->
+<div class="backdrop" id="flag-bd" style="display:none" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-title" id="flag-modal-title">Flag Record</div>
+    <input type="hidden" id="flag-rid"/>
+
+    <!-- Issue type + initial remark (only shown when not yet flagged) -->
+    <div id="flag-setup-section">
+      <div class="fg" style="margin-bottom:10px">
+        <label class="fl">Issue Type</label>
+        <select class="fi" id="flag-type">
+          <option value="Payment">Payment</option>
+          <option value="Document">Document</option>
+          <option value="Dispute">Dispute</option>
+          <option value="Loading">Loading</option>
+          <option value="Unloading">Unloading</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="fg" style="margin-bottom:10px">
+        <label class="fl">Initial Remark</label>
+        <textarea class="fi" id="flag-init-remark" rows="2" placeholder="Describe the issueâ€¦"></textarea>
+      </div>
+    </div>
+
+    <!-- Comment thread (shown when already flagged) -->
+    <div id="flag-comment-section" style="display:none">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <div style="font-size:12px;color:var(--text2)">Issue: <span id="flag-type-display" class="flag-type-pill"></span></div>
+        <div style="display:flex;gap:6px">
+          <select class="fi" id="flag-type-edit" style="width:auto;font-size:12px;padding:3px 8px;height:auto">
+            <option value="Payment">Payment</option>
+            <option value="Document">Document</option>
+            <option value="Dispute">Dispute</option>
+            <option value="Loading">Loading</option>
+            <option value="Unloading">Unloading</option>
+            <option value="Other">Other</option>
+          </select>
+          <button class="btn btn-sm btn-amber" onclick="updateFlagType()">Update</button>
+        </div>
+      </div>
+      <div class="comment-thread" id="comment-thread"></div>
+      <!-- New comment input -->
+      <div class="comment-input-row">
+        <textarea class="fi" id="new-comment-text" placeholder="Add a commentâ€¦" rows="2"></textarea>
+        <button class="btn btn-primary btn-sm" onclick="postComment()">Post</button>
+      </div>
+    </div>
+
+    <hr class="divider"/>
+    <div class="act-row" style="margin-top:0">
+      <button class="btn btn-primary" id="flag-save-btn" onclick="saveFlag()" style="display:none">Flag & Save</button>
+      <button class="btn btn-red btn-sm" id="flag-remove-btn" onclick="removeFlag()" style="display:none">Remove Flag</button>
+      <button class="btn btn-sm" onclick="document.getElementById('flag-bd').style.display='none'">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- VIEW MODAL -->
+<div class="backdrop" id="view-bd" style="display:none" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal" style="max-width:580px">
+    <div class="modal-title" id="view-title"></div>
+    <div id="view-body"></div>
+    <div class="msg-box" id="view-msg" style="display:none;margin-top:12px">
+      <button class="msg-copy" onclick="copyMsg('view-msg-content')">Copy</button>
+      <span id="view-msg-content"></span>
+    </div>
+    <div class="act-row" style="margin-top:14px"><button class="btn btn-sm" onclick="document.getElementById('view-bd').style.display='none'">Close</button></div>
+  </div>
+</div>
+
+<!-- EDIT RECORD MODAL -->
+<div class="backdrop" id="edit-bd" style="display:none" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-title">Edit Record</div>
+    <input type="hidden" id="edit-rid"/>
+    <div class="grid gauto" style="gap:10px">
+      <div class="fg"><label class="fl">Date</label><input class="fi" id="e-date" type="date"/></div>
+      <div class="fg" id="acg-eveh">
+        <label class="fl">Vehicle Number</label>
+        <input class="fi" id="e-veh" oninput="fmtVeh('e-veh');acSearch('e-veh','vehicle','acg-eveh')" onblur="hideAc('acg-eveh')" autocomplete="off"/>
+        <div class="ac-list" id="acg-eveh-list" style="display:none"></div>
+      </div>
+      <div class="fg"><label class="fl">Tonnage (MT)</label><input class="fi" id="e-ton" type="number" step="0.1"/></div>
+      <div class="fg"><label class="fl">Load From</label><input class="fi" id="e-from"/></div>
+      <div class="fg"><label class="fl">Load To</label><input class="fi" id="e-to"/></div>
+      <div class="fg">
+        <label class="fl">Rate (â‚¹)</label>
+        <div class="rate-row">
+          <input class="fi" id="e-rate" type="number" style="flex:1"/>
+          <div class="rate-seg">
+            <button id="ert-pmt" onclick="setEditRateType('pmt')">Per MT</button>
+            <button id="ert-fix" onclick="setEditRateType('fix')">Fixed</button>
+          </div>
+        </div>
+      </div>
+      <div class="fg"><label class="fl">Margin (â‚¹)</label><input class="fi" id="e-margin" type="number"/></div>
+      <div class="fg" id="acg-eparty">
+        <label class="fl">Party Name</label>
+        <input class="fi" id="e-party" oninput="acSearch('e-party','party','acg-eparty')" onblur="hideAc('acg-eparty')" autocomplete="off"/>
+        <div class="ac-list" id="acg-eparty-list" style="display:none"></div>
+      </div>
+      <div class="fg"><label class="fl">Advance (â‚¹)</label><input class="fi" id="e-advance" oninput="fmtAdvance('e-advance')"/></div>
+      <div class="fg">
+        <label class="fl">Balance</label>
+        <div class="balance-seg">
+          <button id="ebal-return" onclick="setEditBalance('Return')">Return</button>
+          <button id="ebal-topay"  onclick="setEditBalance('To Pay')">To Pay</button>
+        </div>
+      </div>
+      <div class="fg"><label class="fl">Driver Contact</label><input class="fi" id="e-dcon" type="tel" maxlength="10" oninput="numOnly('e-dcon')"/></div>
+      <div class="fg"><label class="fl">Driver Name</label><input class="fi" id="e-dname"/></div>
+      <div class="fg"><label class="fl">Owner Contact</label><input class="fi" id="e-ocon" type="tel" maxlength="10" oninput="numOnly('e-ocon');fillOwnerName('e-ocon','e-oname')"/></div>
+      <div class="fg" id="acg-eown">
+        <label class="fl">Owner Name</label>
+        <input class="fi" id="e-oname" oninput="acSearch('e-oname','owner','acg-eown')" onblur="hideAc('acg-eown')" autocomplete="off"/>
+        <div class="ac-list" id="acg-eown-list" style="display:none"></div>
+      </div>
+    </div>
+    <div class="act-row">
+      <button class="btn btn-primary" onclick="saveEdit()">Save Changes</button>
+      <button class="btn btn-sm" onclick="document.getElementById('edit-bd').style.display='none'">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONVERT MODAL -->
+<div class="backdrop" id="conv-bd" style="display:none" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal">
+    <div class="modal-title">Convert Query â†’ Confirmation</div>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:12px">Fill in remaining details to confirm this load.</p>
+    <input type="hidden" id="conv-qid"/>
+    <div class="grid g2" style="gap:10px">
+      <div class="fg"><label class="fl">Rate (â‚¹)</label><input class="fi" id="cv-rate" type="number"/></div>
+      <div class="fg"><label class="fl">Margin (â‚¹)</label><input class="fi" id="cv-margin" type="number"/></div>
+      <div class="fg" id="acg-cvparty">
+        <label class="fl">Party Name *</label>
+        <input class="fi" id="cv-party" oninput="acSearch('cv-party','party','acg-cvparty')" onblur="hideAc('acg-cvparty')" autocomplete="off"/>
+        <div class="ac-list" id="acg-cvparty-list" style="display:none"></div>
+      </div>
+      <div class="fg"><label class="fl">Advance (â‚¹)</label><input class="fi" id="cv-adv" type="text" oninput="fmtAdvance('cv-adv')"/></div>
+      <div class="fg">
+        <label class="fl">Balance</label>
+        <div class="balance-seg">
+          <button id="cvbal-return" onclick="setCvBal('Return')">Return</button>
+          <button id="cvbal-topay"  onclick="setCvBal('To Pay')">To Pay</button>
+        </div>
+      </div>
+      <div class="fg"><label class="fl">Load From</label><input class="fi" id="cv-from"/></div>
+      <div class="fg"><label class="fl">Driver Name</label><input class="fi" id="cv-dname"/></div>
+      <div class="fg"><label class="fl">Owner Contact</label><input class="fi" id="cv-ocon" type="tel" maxlength="10" oninput="numOnly('cv-ocon');fillOwnerName('cv-ocon','cv-oname')"/></div>
+      <div class="fg" id="acg-cvown">
+        <label class="fl">Owner Name</label>
+        <input class="fi" id="cv-oname" oninput="acSearch('cv-oname','owner','acg-cvown')" onblur="hideAc('acg-cvown')" autocomplete="off"/>
+        <div class="ac-list" id="acg-cvown-list" style="display:none"></div>
+      </div>
+    </div>
+    <div class="act-row">
+      <button class="btn btn-primary" onclick="doConvert()">Confirm Load</button>
+      <button class="btn btn-sm" onclick="document.getElementById('conv-bd').style.display='none'">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- USER MODAL -->
+<div class="backdrop" id="user-bd" style="display:none" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal">
+    <div class="modal-title" id="user-modal-title">Add Employee</div>
+    <input type="hidden" id="user-modal-uid"/>
+    <div class="grid g2" style="gap:10px">
+      <div class="fg" style="grid-column:1/-1"><label class="fl">Full Name *</label><input class="fi" id="um-name" placeholder="Employee's full name"/></div>
+      <div class="fg"><label class="fl">Login ID *</label><input class="fi" id="um-lid" placeholder="e.g. emp1"/></div>
+      <div class="fg">
+        <label class="fl">Password *</label>
+        <div class="pw-wrap">
+          <input class="fi" id="um-pw" type="password" placeholder="Set password"/>
+          <span class="pw-eye" onclick="togglePw('um-pw',this)">👁</span>
+        </div>
+      </div>
+    </div>
+    <div class="act-row">
+      <button class="btn btn-primary" onclick="saveUser()">Save</button>
+      <button class="btn btn-red btn-sm" id="del-user-btn" onclick="deleteUser()" style="display:none">Delete User</button>
+      <button class="btn btn-sm" onclick="document.getElementById('user-bd').style.display='none'">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>

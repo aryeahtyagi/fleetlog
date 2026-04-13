@@ -1,0 +1,23 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/fleetlog
+    username: postgres
+    password: postgres
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        default_schema: public
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+server:
+  port: 8080
+
+# Optional: set to plain text once (e.g. admin123) to re-hash the DB password for login "admin",
+# then remove this line or leave empty. Needed if admin was created with a bad/old hash.
+fleetlog:
+  admin-password-reset: admin123
