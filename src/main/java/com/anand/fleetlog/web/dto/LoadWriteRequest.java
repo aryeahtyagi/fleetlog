@@ -14,6 +14,7 @@ public record LoadWriteRequest(
     String party,
     String advance,
     String balance,
+    String commission,
     @JsonProperty("driverContact") String driverContact,
     @JsonProperty("driverName") String driverName,
     @JsonProperty("ownerContact") String ownerContact,

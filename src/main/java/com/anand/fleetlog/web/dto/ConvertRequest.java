@@ -8,6 +8,7 @@ public record ConvertRequest(
     String party,
     String advance,
     String balance,
+    String commission,
     @JsonProperty("from") String fromPlace,
     @JsonProperty("driverName") String driverName,
     @JsonProperty("ownerContact") String ownerContact,

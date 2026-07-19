@@ -154,13 +154,16 @@ tr.flagged-row td{background:#fff8f4;}
 .ml-row{display:grid;align-items:center;background:var(--surface2);border-radius:6px;padding:6px 8px;font-size:12px;gap:8px;}
 .ml-row.veh-row{grid-template-columns:1fr 1fr 1fr auto;}
 .ml-row.own-row{grid-template-columns:1fr 1fr auto;}
-.ml-row.party-row{grid-template-columns:1fr auto;}
+.ml-row.party-row{grid-template-columns:38px 1fr auto;}
 .ml-key{font-family:monospace;font-size:12px;}
 .ml-val{color:var(--text2);}
+.ml-id{font-family:monospace;font-size:11px;color:var(--text3);}
 .ml-col-head{display:grid;align-items:center;gap:8px;padding:0 8px 4px;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);}
 .ml-col-head.veh-ch{grid-template-columns:1fr 1fr 1fr auto;}
 .ml-col-head.own-ch{grid-template-columns:1fr 1fr auto;}
-.ml-col-head.party-ch{grid-template-columns:1fr auto;}
+.ml-col-head.party-ch{grid-template-columns:38px 1fr auto;}
+.ocd-row{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:4px 0;}
+.ocd-row label{font-size:12px;color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:6px;user-select:none;}
 .add-row{display:flex;gap:6px;flex-wrap:wrap;}
 .add-row .fi{flex:1;min-width:90px;}
 
@@ -240,11 +243,15 @@ tr.flagged-row td{background:#fff8f4;}
       <input class="fi" id="c-veh" placeholder="MH12AB-1234" oninput="fmtVeh('c-veh');acSearch('c-veh','vehicle','acg-cveh')" onblur="hideAc('acg-cveh')" autocomplete="off"/>
       <div class="ac-list" id="acg-cveh-list" style="display:none"></div>
     </div>
-    <div class="fg"><label class="fl">Tonnage (MT)</label><input class="fi" id="c-ton" type="number" step="0.1" placeholder="e.g. 20"/></div>
-    <div class="fg"><label class="fl">Load From</label><input class="fi" id="c-from" placeholder="Origin city"/></div>
-    <div class="fg"><label class="fl">Load To</label><input class="fi" id="c-to" placeholder="Destination city"/></div>
+    <div class="fg"><label class="fl">Tonnage (MT) *</label><input class="fi" id="c-ton" type="number" step="0.1" placeholder="e.g. 20"/></div>
+    <div class="fg" id="acg-cfrom">
+      <label class="fl">Load From *</label>
+      <input class="fi" id="c-from" placeholder="Origin city" oninput="acSearch('c-from','party','acg-cfrom')" onblur="hideAc('acg-cfrom')" autocomplete="off"/>
+      <div class="ac-list" id="acg-cfrom-list" style="display:none"></div>
+    </div>
+    <div class="fg"><label class="fl">Load To *</label><input class="fi" id="c-to" placeholder="Destination city"/></div>
     <div class="fg">
-      <label class="fl">Rate (â‚¹)</label>
+      <label class="fl">Rate (â‚¹) *</label>
       <div class="rate-row">
         <input class="fi" id="c-rate" type="number" placeholder="0" style="flex:1"/>
         <div class="rate-seg">
@@ -255,25 +262,29 @@ tr.flagged-row td{background:#fff8f4;}
     </div>
     <div class="fg"><label class="fl">Margin (â‚¹)</label><input class="fi" id="c-margin" type="number" placeholder="0"/></div>
     <div class="fg" id="acg-cparty">
-      <label class="fl">Party Name *</label>
+      <label class="fl">Party Name</label>
       <input class="fi" id="c-party" placeholder="Party / Company" oninput="acSearch('c-party','party','acg-cparty')" onblur="hideAc('acg-cparty')" autocomplete="off"/>
       <div class="ac-list" id="acg-cparty-list" style="display:none"></div>
     </div>
-    <div class="fg"><label class="fl">Advance (â‚¹)</label><input class="fi" id="c-advance" type="text" placeholder="â‚¹0" oninput="fmtAdvance('c-advance')"/></div>
+    <div class="fg"><label class="fl">Advance (â‚¹) *</label><input class="fi" id="c-advance" type="text" placeholder="â‚¹0" oninput="fmtAdvance('c-advance')"/></div>
     <div class="fg">
-      <label class="fl">Balance</label>
+      <label class="fl">Balance *</label>
       <div class="balance-seg">
         <button id="bal-return" onclick="setBalance('Return')">Return</button>
         <button id="bal-topay"  onclick="setBalance('To Pay')">To Pay</button>
       </div>
     </div>
-    <div class="fg"><label class="fl">Driver Contact</label><input class="fi" id="c-dcon" type="tel" maxlength="10" placeholder="10-digit" oninput="numOnly('c-dcon')"/></div>
-    <div class="fg"><label class="fl">Driver Name</label><input class="fi" id="c-dname" placeholder="Driver's name"/></div>
-    <div class="fg"><label class="fl">Owner Contact</label><input class="fi" id="c-ocon" type="tel" maxlength="10" placeholder="10-digit" oninput="numOnly('c-ocon');fillOwnerName('c-ocon','c-oname')"/></div>
+    <div class="fg"><label class="fl">Commission (â‚¹)</label><input class="fi" id="c-commission" type="number" placeholder="0"/></div>
+    <div class="fg"><label class="fl">Driver Contact *</label><input class="fi" id="c-dcon" type="tel" maxlength="10" placeholder="10-digit" oninput="numOnly('c-dcon')"/></div>
+    <div class="fg"><label class="fl">Driver Name *</label><input class="fi" id="c-dname" placeholder="Driver's name"/></div>
+    <div class="fg"><label class="fl">Owner Contact *</label><input class="fi" id="c-ocon" type="tel" maxlength="10" placeholder="10-digit" oninput="numOnly('c-ocon');fillOwnerName('c-ocon','c-oname')"/></div>
     <div class="fg" id="acg-cown">
-      <label class="fl">Owner Name</label>
-      <input class="fi" id="c-oname" placeholder="Auto-filled or type" oninput="acSearch('c-oname','owner','acg-cown')" onblur="hideAc('acg-cown')" autocomplete="off"/>
+      <label class="fl">Owner Name *</label>
+      <input class="fi" id="c-oname" placeholder="Auto-filled or type" oninput="acSearch('c-oname','owner','acg-cown');syncDriverIfOwner('c')" onblur="hideAc('acg-cown')" autocomplete="off"/>
       <div class="ac-list" id="acg-cown-list" style="display:none"></div>
+    </div>
+    <div class="ocd-row">
+      <label><input type="checkbox" id="c-ocd" onchange="toggleOwnerIsDriver('c')"/> Owner is Driver &mdash; auto-fill driver contact &amp; name from owner</label>
     </div>
   </div>
   <div class="act-row">
@@ -369,13 +380,25 @@ tr.flagged-row td{background:#fff8f4;}
   </div>
   <div class="grid g3" style="gap:14px">
     <div class="card">
-      <div class="card-head">Party List</div>
-      <div class="ml-col-head party-ch"><span>Party Name</span><span></span></div>
+      <div class="card-head">
+        <span>Party List</span>
+        <div style="display:flex;gap:5px">
+          <button class="btn btn-green btn-sm" onclick="exportParties()">Export</button>
+          <label class="btn btn-sm btn-blue" style="cursor:pointer;margin:0">Import<input type="file" accept=".xlsx,.xls" onchange="importParties(event)" style="display:none"/></label>
+        </div>
+      </div>
+      <div class="ml-col-head party-ch"><span>ID</span><span>Party Name</span><span></span></div>
       <div class="ml-list" id="ml-party"></div>
       <div class="add-row"><input class="fi" id="ml-party-in" placeholder="Party nameâ€¦"/><button class="btn btn-primary btn-sm" onclick="mlAdd('party')">Add</button></div>
     </div>
     <div class="card">
-      <div class="card-head">Vehicle List</div>
+      <div class="card-head">
+        <span>Vehicle List</span>
+        <div style="display:flex;gap:5px">
+          <button class="btn btn-green btn-sm" onclick="exportVehicles()">Export</button>
+          <label class="btn btn-sm btn-blue" style="cursor:pointer;margin:0">Import<input type="file" accept=".xlsx,.xls" onchange="importVehicles(event)" style="display:none"/></label>
+        </div>
+      </div>
       <div class="ml-col-head veh-ch"><span>Vehicle No.</span><span>Owner Contact</span><span>Owner Name</span><span></span></div>
       <div class="ml-list" id="ml-vehicle"></div>
       <div class="add-row">
@@ -386,7 +409,13 @@ tr.flagged-row td{background:#fff8f4;}
       </div>
     </div>
     <div class="card">
-      <div class="card-head">Owner List</div>
+      <div class="card-head">
+        <span>Owner List</span>
+        <div style="display:flex;gap:5px">
+          <button class="btn btn-green btn-sm" onclick="exportOwners()">Export</button>
+          <label class="btn btn-sm btn-blue" style="cursor:pointer;margin:0">Import<input type="file" accept=".xlsx,.xls" onchange="importOwners(event)" style="display:none"/></label>
+        </div>
+      </div>
       <div class="ml-col-head own-ch"><span>Contact No.</span><span>Owner Name</span><span></span></div>
       <div class="ml-list" id="ml-owner"></div>
       <div class="add-row">
@@ -463,6 +492,10 @@ tr.flagged-row td{background:#fff8f4;}
 <div class="backdrop" id="view-bd" style="display:none" onclick="if(event.target===this)this.style.display='none'">
   <div class="modal" style="max-width:580px">
     <div class="modal-title" id="view-title"></div>
+    <div class="rate-seg" style="margin:10px 0 6px">
+      <button id="vm-vehicle" class="sel" onclick="setViewMode('vehicle')">Vehicle</button>
+      <button id="vm-party" onclick="setViewMode('party')">Party</button>
+    </div>
     <div id="view-body"></div>
     <div class="msg-box" id="view-msg" style="display:none;margin-top:12px">
       <button class="msg-copy" onclick="copyMsg('view-msg-content')">Copy</button>
@@ -511,13 +544,17 @@ tr.flagged-row td{background:#fff8f4;}
           <button id="ebal-topay"  onclick="setEditBalance('To Pay')">To Pay</button>
         </div>
       </div>
+      <div class="fg"><label class="fl">Commission (â‚¹)</label><input class="fi" id="e-commission" type="number"/></div>
       <div class="fg"><label class="fl">Driver Contact</label><input class="fi" id="e-dcon" type="tel" maxlength="10" oninput="numOnly('e-dcon')"/></div>
       <div class="fg"><label class="fl">Driver Name</label><input class="fi" id="e-dname"/></div>
       <div class="fg"><label class="fl">Owner Contact</label><input class="fi" id="e-ocon" type="tel" maxlength="10" oninput="numOnly('e-ocon');fillOwnerName('e-ocon','e-oname')"/></div>
       <div class="fg" id="acg-eown">
         <label class="fl">Owner Name</label>
-        <input class="fi" id="e-oname" oninput="acSearch('e-oname','owner','acg-eown')" onblur="hideAc('acg-eown')" autocomplete="off"/>
+        <input class="fi" id="e-oname" oninput="acSearch('e-oname','owner','acg-eown');syncDriverIfOwner('e')" onblur="hideAc('acg-eown')" autocomplete="off"/>
         <div class="ac-list" id="acg-eown-list" style="display:none"></div>
+      </div>
+      <div class="ocd-row">
+        <label><input type="checkbox" id="e-ocd" onchange="toggleOwnerIsDriver('e')"/> Owner is Driver &mdash; auto-fill driver contact &amp; name from owner</label>
       </div>
     </div>
     <div class="act-row">
@@ -537,7 +574,7 @@ tr.flagged-row td{background:#fff8f4;}
       <div class="fg"><label class="fl">Rate (â‚¹)</label><input class="fi" id="cv-rate" type="number"/></div>
       <div class="fg"><label class="fl">Margin (â‚¹)</label><input class="fi" id="cv-margin" type="number"/></div>
       <div class="fg" id="acg-cvparty">
-        <label class="fl">Party Name *</label>
+        <label class="fl">Party Name</label>
         <input class="fi" id="cv-party" oninput="acSearch('cv-party','party','acg-cvparty')" onblur="hideAc('acg-cvparty')" autocomplete="off"/>
         <div class="ac-list" id="acg-cvparty-list" style="display:none"></div>
       </div>
@@ -549,6 +586,7 @@ tr.flagged-row td{background:#fff8f4;}
           <button id="cvbal-topay"  onclick="setCvBal('To Pay')">To Pay</button>
         </div>
       </div>
+      <div class="fg"><label class="fl">Commission (â‚¹)</label><input class="fi" id="cv-commission" type="number"/></div>
       <div class="fg"><label class="fl">Load From</label><input class="fi" id="cv-from"/></div>
       <div class="fg"><label class="fl">Driver Name</label><input class="fi" id="cv-dname"/></div>
       <div class="fg"><label class="fl">Owner Contact</label><input class="fi" id="cv-ocon" type="tel" maxlength="10" oninput="numOnly('cv-ocon');fillOwnerName('cv-ocon','cv-oname')"/></div>
@@ -590,6 +628,6 @@ tr.flagged-row td{background:#fff8f4;}
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="/app.js"></script>
+<script src="/app.js?v=2"></script>
 </body>
 </html>

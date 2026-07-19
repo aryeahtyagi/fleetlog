@@ -39,7 +39,7 @@ public class ConfirmedLoad {
   @Column(length = 32)
   private String margin;
 
-  @Column(nullable = false, length = 200)
+  @Column(length = 200)
   private String party;
 
   @Column(length = 64)
@@ -47,6 +47,9 @@ public class ConfirmedLoad {
 
   @Column(length = 32)
   private String balance;
+
+  @Column(length = 32)
+  private String commission;
 
   @Column(name = "driver_contact", length = 16)
   private String driverContact;
@@ -179,6 +182,14 @@ public class ConfirmedLoad {
 
   public void setBalance(String balance) {
     this.balance = balance;
+  }
+
+  public String getCommission() {
+    return commission;
+  }
+
+  public void setCommission(String commission) {
+    this.commission = commission;
   }
 
   public String getDriverContact() {

@@ -2,6 +2,9 @@ package com.anand.fleetlog.service;
 
 import com.anand.fleetlog.domain.*;
 import com.anand.fleetlog.repo.ConfirmedLoadRepository;
+import com.anand.fleetlog.repo.OwnerMasterRepository;
+import com.anand.fleetlog.repo.PartyRepository;
+import com.anand.fleetlog.repo.VehicleMasterRepository;
 import com.anand.fleetlog.security.SecurityUtils;
 import com.anand.fleetlog.web.ApiMapper;
 import com.anand.fleetlog.web.dto.*;
@@ -18,10 +21,21 @@ import java.util.List;
 public class ConfirmedLoadService {
 
   private final ConfirmedLoadRepository loadRepository;
+  private final PartyRepository partyRepository;
+  private final VehicleMasterRepository vehicleRepository;
+  private final OwnerMasterRepository ownerRepository;
   private final ApiMapper mapper;
 
-  public ConfirmedLoadService(ConfirmedLoadRepository loadRepository, ApiMapper mapper) {
+  public ConfirmedLoadService(
+      ConfirmedLoadRepository loadRepository,
+      PartyRepository partyRepository,
+      VehicleMasterRepository vehicleRepository,
+      OwnerMasterRepository ownerRepository,
+      ApiMapper mapper) {
     this.loadRepository = loadRepository;
+    this.partyRepository = partyRepository;
+    this.vehicleRepository = vehicleRepository;
+    this.ownerRepository = ownerRepository;
     this.mapper = mapper;
   }
 
@@ -44,9 +58,6 @@ public class ConfirmedLoadService {
     var user = SecurityUtils.currentUser();
     if (req.vehicle() == null || req.vehicle().isBlank()) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vehicle required");
-    }
-    if (req.party() == null || req.party().isBlank()) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Party required");
     }
     var l = new ConfirmedLoad();
     apply(l, req);
@@ -82,7 +93,7 @@ public class ConfirmedLoadService {
 
   private void apply(ConfirmedLoad l, LoadWriteRequest req) {
     l.setLoadDate(parseDay(req.date()));
-    l.setVehicle(trim(req.vehicle()));
+    l.setVehicle(normalizeVehicle(req.vehicle()));
     l.setTonnage(trim(req.tonnage()));
     l.setFromPlace(trim(req.fromPlace()));
     l.setToPlace(trim(req.toPlace()));
@@ -94,14 +105,47 @@ public class ConfirmedLoadService {
     l.setAdvance(trim(req.advance()));
     l.setBalance(
         req.balance() != null && !req.balance().isBlank() ? req.balance().trim() : "—");
+    l.setCommission(trim(req.commission()));
     l.setDriverContact(trim(req.driverContact()));
     l.setDriverName(trim(req.driverName()));
     l.setOwnerContact(trim(req.ownerContact()));
     l.setOwnerName(trim(req.ownerName()));
+    syncMasters(l);
   }
 
   private static String trim(String s) {
     return s == null ? "" : s.trim();
+  }
+
+  private static String normalizeVehicle(String raw) {
+    var normalized = raw != null ? raw.trim().toUpperCase().replaceAll("[^A-Z0-9]", "") : "";
+    if (normalized.length() < 9 || normalized.length() > 10) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "Vehicle number must be XXXXX-XXXX or XXXXXX-XXXX");
+    }
+    int splitAt = normalized.length() - 4;
+    if (splitAt < 5 || splitAt > 6) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "Vehicle number must be XXXXX-XXXX or XXXXXX-XXXX");
+    }
+    return normalized.substring(0, splitAt) + "-" + normalized.substring(splitAt);
+  }
+
+  private void syncMasters(ConfirmedLoad l) {
+    if (l.getParty() != null && !l.getParty().isBlank() && partyRepository.findByNameIgnoreCase(l.getParty()).isEmpty()) {
+      partyRepository.save(new Party(l.getParty()));
+    }
+    if (!l.getOwnerContact().isBlank()
+        && !l.getOwnerName().isBlank()
+        && ownerRepository.findByContact(l.getOwnerContact()).isEmpty()) {
+      ownerRepository.save(new OwnerMaster(l.getOwnerContact(), l.getOwnerName()));
+    }
+    if (!l.getVehicle().isBlank()
+        && !l.getOwnerContact().isBlank()
+        && !l.getOwnerName().isBlank()
+        && vehicleRepository.findByVehicleNoIgnoreCase(l.getVehicle()).isEmpty()) {
+      vehicleRepository.save(new VehicleMaster(l.getVehicle(), l.getOwnerContact(), l.getOwnerName()));
+    }
   }
 
   private static LocalDate parseDay(String date) {

@@ -8,6 +8,7 @@ let rateType = "pmt",
   editBalType = "";
 let records = [],
   queries = [];
+let viewRecId = null, viewMode = "vehicle";
 let users = [];
 let masterParties = [];
 let masterVehicle = [];
@@ -204,12 +205,13 @@ function renderAll() {
 }
 
 function fmtVeh(id) {
-  let v = document
-    .getElementById(id)
-    .value.replace(/[^a-zA-Z0-9]/g, "")
-    .toUpperCase();
-  if (v.length > 6) v = v.slice(0, 6) + "-" + v.slice(6);
-  document.getElementById(id).value = v;
+  const el = document.getElementById(id);
+  let v = el.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 10);
+  if (v.length >= 9) {
+    const splitAt = v.length === 10 ? 6 : 5;
+    v = v.slice(0, splitAt) + "-" + v.slice(splitAt);
+  }
+  el.value = v;
 }
 
 function fmtAdvance(id) {
@@ -228,6 +230,7 @@ function numOnly(id) {
 function fillOwnerName(conId, nameId) {
   const m = masterOwner.find((o) => o.contact === document.getElementById(conId).value.trim());
   if (m) document.getElementById(nameId).value = m.name;
+  syncDriverIfOwner(conId.split("-")[0]);
 }
 
 function setRateType(t) {
@@ -304,11 +307,13 @@ function acPick(inputId, val, type, sub, groupId) {
         ni = px + "-oname";
       if (document.getElementById(ci)) document.getElementById(ci).value = v.ownerContact;
       if (document.getElementById(ni)) document.getElementById(ni).value = v.ownerName;
+      syncDriverIfOwner(px);
     }
   }
   if (type === "owner") {
     const conTarget = inputId.replace("oname", "ocon");
     if (document.getElementById(conTarget)) document.getElementById(conTarget).value = sub;
+    syncDriverIfOwner(inputId.split("-")[0]);
   }
 }
 
@@ -321,16 +326,42 @@ function hideAc(g) {
 
 function buildMessage(r) {
   const eff = (parseFloat(r.rate) || 0) + (parseFloat(r.margin) || 0);
-  return `${r.vehicle} ${r.tonnage} MT\nDriver no- ${r.driverContact}\nLoad from ${r.from} to ${r.to} @ ${eff.toLocaleString("en-IN")} pmt\nAdvance- ${r.advance || "Nil"}\nBalance- ${r.balance}\nA/C- ${r.party}\nAnand Transport`;
+  const showCommission = String(r.commission ?? "").trim() !== "";
+  const lines = [
+    `${r.vehicle} ${r.tonnage || "—"} MT`,
+    `Driver no- ${r.driverContact || "—"}`,
+    `Load from ${r.from || "—"} to ${r.to || "—"} @ ${eff.toLocaleString("en-IN")} pmt`,
+    `Advance- ${r.advance || "Nil"}`,
+    `Balance- ${r.balance || "—"}`,
+  ];
+  if (showCommission) lines.push(`Commission- ${r.commission}`);
+  if (r.party) lines.push(`A/C- ${r.party}`);
+  lines.push("Anand Transport");
+  return lines.join("\n");
+}
+
+function isVehicleFormatValid(vehicle) {
+  return /^[A-Z0-9]{5,6}-[A-Z0-9]{4}$/.test(vehicle);
 }
 
 async function submitConfirm() {
   const veh = document.getElementById("c-veh").value.trim(),
     party = document.getElementById("c-party").value.trim();
-  if (!veh || !party) {
-    toast("Vehicle No. and Party Name are required.");
-    return;
-  }
+  if (!document.getElementById("c-date").value) { toast("Date is required."); return; }
+  if (!veh) { toast("Vehicle No. is required."); return; }
+  if (!isVehicleFormatValid(veh)) { toast("Vehicle number format: XXXXX-XXXX or XXXXXX-XXXX."); return; }
+  if (!document.getElementById("c-ton").value.trim()) { toast("Tonnage is required."); return; }
+  if (!document.getElementById("c-from").value.trim()) { toast("Load From is required."); return; }
+  if (!document.getElementById("c-to").value.trim()) { toast("Load To is required."); return; }
+  if (!document.getElementById("c-rate").value.trim()) { toast("Rate is required."); return; }
+  if (!document.getElementById("c-advance").value.trim()) { toast("Advance is required."); return; }
+  if (!balType) { toast("Balance type (Return / To Pay) is required."); return; }
+  const dcon = document.getElementById("c-dcon").value.trim();
+  if (!dcon || dcon.length !== 10) { toast("Driver Contact must be 10 digits."); return; }
+  if (!document.getElementById("c-dname").value.trim()) { toast("Driver Name is required."); return; }
+  const ocon = document.getElementById("c-ocon").value.trim();
+  if (!ocon || ocon.length !== 10) { toast("Owner Contact must be 10 digits."); return; }
+  if (!document.getElementById("c-oname").value.trim()) { toast("Owner Name is required."); return; }
   try {
     const body = {
       date: document.getElementById("c-date").value,
@@ -344,6 +375,7 @@ async function submitConfirm() {
       party,
       advance: document.getElementById("c-advance").value.trim(),
       balance: balType || "—",
+      commission: document.getElementById("c-commission").value.trim(),
       driverContact: document.getElementById("c-dcon").value.trim(),
       driverName: document.getElementById("c-dname").value.trim(),
       ownerContact: document.getElementById("c-ocon").value.trim(),
@@ -364,11 +396,17 @@ async function submitConfirm() {
 }
 
 function clearConfirm() {
-  ["c-veh", "c-ton", "c-from", "c-to", "c-rate", "c-margin", "c-party", "c-advance", "c-dcon", "c-dname", "c-ocon", "c-oname"].forEach(
+  ["c-veh", "c-ton", "c-from", "c-to", "c-rate", "c-margin", "c-party", "c-advance", "c-commission", "c-dcon", "c-dname", "c-ocon", "c-oname"].forEach(
     (id) => (document.getElementById(id).value = "")
   );
   setRateType("pmt");
   setBalance("");
+  const ocd = document.getElementById("c-ocd");
+  if (ocd) {
+    ocd.checked = false;
+    document.getElementById("c-dcon").readOnly = false;
+    document.getElementById("c-dname").readOnly = false;
+  }
   document.getElementById("msg-area").style.display = "none";
 }
 
@@ -443,7 +481,11 @@ function renderConfirmed() {
         <td><span class="badge ${r.balance === "Return" ? "b-green" : "b-amber"}">${r.balance}</span></td>
         <td style="white-space:nowrap">${r.driverName || "—"}<br><span style="font-size:11px;color:var(--text3)">${r.driverContact || ""}</span></td>
         <td style="white-space:nowrap">${r.ownerName || "—"}<br><span style="font-size:11px;color:var(--text3)">${r.ownerContact || ""}</span></td>
-        <td><span class="rec-by"><span class="rec-by-dot" style="background:${rb.color}">${initials(rb.name)}</span>${rb.name}</span></td>
+        <td>
+          <span class="rec-by"><span class="rec-by-dot" style="background:${rb.color}">${initials(rb.name)}</span>${rb.name}</span>
+          ${r.createdAt ? `<br><span style="font-size:10px;color:var(--text3)">${fmtDateTime(r.createdAt)}</span>` : ""}
+          ${r.editedBy && r.editedBy.name ? `<br><span style="font-size:10px;color:var(--amber)">✎ ${r.editedBy.name}${r.editedAt ? " · " + fmtDateTime(r.editedAt) : ""}</span>` : ""}
+        </td>
         <td style="text-align:center">${flagCell}</td>
         <td><div class="row-acts">
           <button class="btn btn-blue btn-sm" onclick="viewRec(${r.id})">View</button>
@@ -473,7 +515,7 @@ function populatePartyFilter() {
     prev = sel.value;
   sel.innerHTML =
     '<option value="">All Parties</option>' +
-    [...new Set(records.map((r) => r.party))]
+    [...new Set(records.map((r) => r.party).filter(Boolean))]
       .sort()
       .map((p) => `<option>${p}</option>`)
       .join("");
@@ -513,45 +555,54 @@ async function delRec(id) {
 }
 
 function viewRec(id) {
-  const r = records.find((x) => x.id === id);
+  viewRecId = id;
+  viewMode = "vehicle";
+  document.getElementById("vm-vehicle").className = "sel";
+  document.getElementById("vm-party").className = "";
+  renderViewBody();
+  document.getElementById("view-msg").style.display = "block";
+  document.getElementById("view-bd").style.display = "flex";
+}
+
+function setViewMode(mode) {
+  viewMode = mode;
+  document.getElementById("vm-vehicle").className = mode === "vehicle" ? "sel" : "";
+  document.getElementById("vm-party").className = mode === "party" ? "sel" : "";
+  renderViewBody();
+}
+
+function renderViewBody() {
+  const r = records.find((x) => x.id === viewRecId);
   if (!r) return;
-  const eff = (parseFloat(r.rate) || 0) + (parseFloat(r.margin) || 0);
+  const isParty = viewMode === "party";
+  const baseRate = parseFloat(r.rate) || 0;
+  const eff = baseRate + (parseFloat(r.margin) || 0);
+  const displayRate = isParty ? eff : baseRate;
   const rb = r.recordedBy || { name: "—", color: "#888" };
   const cc = r.flagComments ? r.flagComments.length : 0;
   const rows = [
-    ["Party", r.party],
+    ["Party", r.party || "—"],
     ["Route", `${r.from || "?"} → ${r.to || "?"}`],
     ["Tonnage", r.tonnage + " MT"],
-    ["Rate", "₹" + eff.toLocaleString("en-IN") + " " + (r.rateType === "pmt" ? "Per MT" : "Fixed")],
+    ["Rate", "₹" + displayRate.toLocaleString("en-IN") + " " + (r.rateType === "pmt" ? "Per MT" : "Fixed")],
     ["Advance", r.advance || "—"],
     ["Balance", r.balance],
+    ["Commission", r.commission || "—"],
     ["Driver", `${r.driverName || "—"} (${r.driverContact || "—"})`],
-    ["Owner", `${r.ownerName || "—"} (${r.ownerContact || "—"})`],
-    [
-      "Recorded By",
-      `<span class="rec-by"><span class="rec-by-dot" style="background:${rb.color}">${initials(rb.name)}</span>${rb.name}</span>`,
-    ],
-    [
-      "Flag",
-      r.flagged
-        ? `<span class="flag-type-pill ft-${r.flagType}">${r.flagType}</span> · ${cc} comment${cc !== 1 ? "s" : ""}`
-        : "None",
-    ],
   ];
-  if (r.editedBy && r.editedBy.name) rows.push(["Last Edited By", r.editedBy.name]);
+  if (!isParty) {
+    rows.push(["Owner", `${r.ownerName || "—"} (${r.ownerContact || "—"})`]);
+  }
+  rows.push(["Recorded By", `<span class="rec-by"><span class="rec-by-dot" style="background:${rb.color}">${initials(rb.name)}</span>${rb.name}</span>`]);
+  rows.push(["Flag", r.flagged ? `<span class="flag-type-pill ft-${r.flagType}">${r.flagType}</span> · ${cc} comment${cc !== 1 ? "s" : ""}` : "None"]);
+  if (r.createdAt) rows.push(["Logged At", fmtDateTime(r.createdAt)]);
+  if (r.editedBy && r.editedBy.name) rows.push(["Edited By", r.editedBy.name + (r.editedAt ? " · " + fmtDateTime(r.editedAt) : "")]);
   document.getElementById("view-title").textContent = r.vehicle + " — " + fmtDate(r.date);
   document.getElementById("view-body").innerHTML =
     `<table style="width:100%;font-size:13px;border-collapse:collapse">` +
-    rows
-      .map(
-        ([k, v]) =>
-          `<tr><td style="color:var(--text2);padding:6px 0;border-bottom:1px solid var(--border);width:100px;white-space:nowrap">${k}</td><td style="padding:6px 0;border-bottom:1px solid var(--border)">${v}</td></tr>`
-      )
-      .join("") +
+    rows.map(([k, v]) => `<tr><td style="color:var(--text2);padding:6px 0;border-bottom:1px solid var(--border);width:100px;white-space:nowrap">${k}</td><td style="padding:6px 0;border-bottom:1px solid var(--border)">${v}</td></tr>`).join("") +
     `</table>`;
   document.getElementById("view-msg-content").textContent = buildMessage(r);
-  document.getElementById("view-msg").style.display = "block";
-  document.getElementById("view-bd").style.display = "flex";
 }
 
 function openEdit(id) {
@@ -571,6 +622,7 @@ function openEdit(id) {
   document.getElementById("e-margin").value = r.margin;
   document.getElementById("e-party").value = r.party;
   document.getElementById("e-advance").value = r.advance;
+  document.getElementById("e-commission").value = r.commission || "";
   document.getElementById("e-dcon").value = r.driverContact;
   document.getElementById("e-dname").value = r.driverName;
   document.getElementById("e-ocon").value = r.ownerContact;
@@ -579,6 +631,12 @@ function openEdit(id) {
   setEditRateType(editRateType);
   editBalType = r.balance;
   setEditBalance(editBalType);
+  const eocd = document.getElementById("e-ocd");
+  if (eocd) {
+    eocd.checked = false;
+    document.getElementById("e-dcon").readOnly = false;
+    document.getElementById("e-dname").readOnly = false;
+  }
   document.getElementById("edit-bd").style.display = "flex";
 }
 
@@ -586,10 +644,15 @@ async function saveEdit() {
   const id = parseInt(document.getElementById("edit-rid").value, 10);
   const r = records.find((x) => x.id === id);
   if (!r) return;
+  const editedVehicle = document.getElementById("e-veh").value.trim();
+  if (!isVehicleFormatValid(editedVehicle)) {
+    toast("Vehicle number format: XXXXX-XXXX or XXXXXX-XXXX.");
+    return;
+  }
   try {
     const body = {
       date: document.getElementById("e-date").value,
-      vehicle: document.getElementById("e-veh").value.trim(),
+      vehicle: editedVehicle,
       tonnage: document.getElementById("e-ton").value.trim(),
       from: document.getElementById("e-from").value.trim(),
       to: document.getElementById("e-to").value.trim(),
@@ -599,6 +662,7 @@ async function saveEdit() {
       party: document.getElementById("e-party").value.trim(),
       advance: document.getElementById("e-advance").value.trim(),
       balance: editBalType || r.balance,
+      commission: document.getElementById("e-commission").value.trim(),
       driverContact: document.getElementById("e-dcon").value.trim(),
       driverName: document.getElementById("e-dname").value.trim(),
       ownerContact: document.getElementById("e-ocon").value.trim(),
@@ -750,6 +814,10 @@ async function submitQuery() {
     toast("Vehicle number is required.");
     return;
   }
+  if (!isVehicleFormatValid(veh)) {
+    toast("Vehicle number format: XXXXX-XXXX or XXXXXX-XXXX.");
+    return;
+  }
   try {
     await api("POST", "/api/enquiries", {
       date: document.getElementById("q-date").value,
@@ -830,7 +898,7 @@ function openConvert(id) {
   if (!q) return;
   document.getElementById("conv-qid").value = id;
   document.getElementById("cv-from").value = q.location || "";
-  ["cv-rate", "cv-margin", "cv-party", "cv-adv", "cv-dname", "cv-oname", "cv-ocon"].forEach((i) => (document.getElementById(i).value = ""));
+  ["cv-rate", "cv-margin", "cv-party", "cv-adv", "cv-commission", "cv-dname", "cv-oname", "cv-ocon"].forEach((i) => (document.getElementById(i).value = ""));
   cvBalType = "";
   document.getElementById("cvbal-return").className = "";
   document.getElementById("cvbal-topay").className = "";
@@ -840,10 +908,6 @@ function openConvert(id) {
 async function doConvert() {
   const id = parseInt(document.getElementById("conv-qid").value, 10);
   const party = document.getElementById("cv-party").value.trim();
-  if (!party) {
-    toast("Party Name is required.");
-    return;
-  }
   try {
     await api("POST", "/api/enquiries/" + id + "/convert", {
       rate: document.getElementById("cv-rate").value.trim(),
@@ -851,6 +915,7 @@ async function doConvert() {
       party,
       advance: document.getElementById("cv-adv").value.trim(),
       balance: cvBalType || "—",
+      commission: document.getElementById("cv-commission").value.trim(),
       from: document.getElementById("cv-from").value.trim(),
       driverName: document.getElementById("cv-dname").value.trim(),
       ownerContact: document.getElementById("cv-ocon").value.trim(),
@@ -874,8 +939,8 @@ async function doConvert() {
 function renderUserTable() {
   if (!isAdmin()) return;
   const empCount = users.filter((u) => u.role === "employee").length;
-  document.getElementById("user-count-badge").textContent = `${users.length}/7 users`;
-  document.getElementById("add-user-btn").style.display = empCount < 6 ? "inline-block" : "none";
+  document.getElementById("user-count-badge").textContent = `${users.length}/10 users`;
+  document.getElementById("add-user-btn").style.display = empCount < 9 ? "inline-block" : "none";
   document.getElementById("user-table-el").innerHTML =
     `<thead><tr><th>Name</th><th>Login ID</th><th>Password</th><th>Role</th><th>Actions</th></tr></thead><tbody>` +
     users
@@ -885,7 +950,7 @@ function renderUserTable() {
     <td><code style="font-size:12px">${u.loginId}</code></td>
     <td><span style="color:var(--text3);letter-spacing:2px">••••••</span></td>
     <td><span style="font-size:11px;color:${u.role === "admin" ? "var(--accent)" : "var(--blue)"}">${u.role === "admin" ? "Admin" : "Employee"}</span></td>
-    <td>${u.role === "admin" ? '<span style="font-size:11px;color:var(--text3)">Protected</span>' : `<button class="btn btn-sm btn-purple" onclick="openUserModal(${u.uid})">Edit</button>`}</td>
+    <td><button class="btn btn-sm ${u.role === "admin" ? "btn-amber" : "btn-purple"}" onclick="openUserModal(${u.uid})">Edit</button></td>
   </tr>`
       )
       .join("") +
@@ -894,12 +959,13 @@ function renderUserTable() {
 
 function openUserModal(uid) {
   const u = uid ? users.find((x) => x.uid === uid) : null;
-  document.getElementById("user-modal-title").textContent = u ? "Edit Employee" : "Add Employee";
+  const isAdminUser = u && u.role === "admin";
+  document.getElementById("user-modal-title").textContent = isAdminUser ? "Edit Admin Profile" : (u ? "Edit Employee" : "Add Employee");
   document.getElementById("user-modal-uid").value = uid || "";
   document.getElementById("um-name").value = u ? u.name : "";
   document.getElementById("um-lid").value = u ? u.loginId : "";
   document.getElementById("um-pw").value = "";
-  document.getElementById("del-user-btn").style.display = u ? "inline-block" : "none";
+  document.getElementById("del-user-btn").style.display = (u && !isAdminUser) ? "inline-block" : "none";
   document.getElementById("user-bd").style.display = "flex";
 }
 
@@ -947,7 +1013,7 @@ function renderMaster() {
   document.getElementById("ml-party").innerHTML = masterParties
     .map(
       (p) =>
-        `<div class="ml-row party-row"><span class="ml-key">${p.name}</span><button class="btn btn-red btn-sm" onclick="mlDel('party',${p.id})">✕</button></div>`
+        `<div class="ml-row party-row"><span class="ml-id">#${p.id}</span><span class="ml-key">${p.name}</span><button class="btn btn-red btn-sm" onclick="mlDel('party',${p.id})">✕</button></div>`
     )
     .join("");
   document.getElementById("ml-vehicle").innerHTML = masterVehicle
@@ -962,6 +1028,117 @@ function renderMaster() {
         `<div class="ml-row own-row"><span class="ml-key">${o.contact}</span><span class="ml-val">${o.name}</span><button class="btn btn-red btn-sm" onclick="mlDel('owner',${o.id})">✕</button></div>`
     )
     .join("");
+}
+
+function exportParties() {
+  if (!isAdmin()) { toast("Only admin can export."); return; }
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(masterParties.map((p) => ({ "Party ID": p.id, Name: p.name }))), "Parties");
+  XLSX.writeFile(wb, `FleetLog_Parties_${new Date().toISOString().split("T")[0]}.xlsx`);
+  toast("Parties exported.");
+}
+
+function exportVehicles() {
+  if (!isAdmin()) { toast("Only admin can export."); return; }
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(masterVehicle.map((v) => ({ "Vehicle No.": v.no, "Owner Contact": v.ownerContact, "Owner Name": v.ownerName }))), "Vehicles");
+  XLSX.writeFile(wb, `FleetLog_Vehicles_${new Date().toISOString().split("T")[0]}.xlsx`);
+  toast("Vehicles exported.");
+}
+
+function exportOwners() {
+  if (!isAdmin()) { toast("Only admin can export."); return; }
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(masterOwner.map((o) => ({ "Contact No.": o.contact, "Owner Name": o.name }))), "Owners");
+  XLSX.writeFile(wb, `FleetLog_Owners_${new Date().toISOString().split("T")[0]}.xlsx`);
+  toast("Owners exported.");
+}
+
+async function importParties(ev) {
+  if (!isAdmin()) { toast("Only admin can import."); return; }
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  if (!confirm("This will REPLACE all existing parties. Continue?")) { ev.target.value = ""; return; }
+  try {
+    const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+    await api("DELETE", "/api/master/parties/all");
+    for (const p of rows) {
+      const name = String(p.name || p.Name || p["Party Name"] || "").trim();
+      if (!name) continue;
+      const rawId = p["Party ID"] ?? p["party_id"] ?? p["id"] ?? p["ID"] ?? "";
+      const id = parseInt(String(rawId).trim(), 10);
+      if (!isNaN(id) && id > 0) {
+        await api("POST", "/api/master/parties/with-id", { id, name }).catch(() => null);
+      } else {
+        await api("POST", "/api/master/parties", { name }).catch(() => null);
+      }
+    }
+    await api("POST", "/api/master/parties/resetseq");
+    await refreshMasters();
+    toast("Parties replaced.");
+  } catch (e) { toast(e.message || "Import failed"); } finally { ev.target.value = ""; }
+}
+
+async function importVehicles(ev) {
+  if (!isAdmin()) { toast("Only admin can import."); return; }
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  if (!confirm("This will REPLACE all existing vehicles. Continue?")) { ev.target.value = ""; return; }
+  try {
+    const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+    await api("DELETE", "/api/master/vehicles/all");
+    await Promise.all(rows.map((v) => {
+      const no = String(v.no || v.No || v.vehicle || v["Vehicle No."] || "").trim();
+      const oc = String(v.ownerContact || v["Owner Contact"] || "").trim();
+      const on = String(v.ownerName || v["Owner Name"] || "").trim();
+      return (no && oc && on) ? api("POST", "/api/master/vehicles", { no, ownerContact: oc, ownerName: on }).catch(() => null) : null;
+    }).filter(Boolean));
+    await refreshMasters();
+    toast("Vehicles replaced.");
+  } catch (e) { toast(e.message || "Import failed"); } finally { ev.target.value = ""; }
+}
+
+async function importOwners(ev) {
+  if (!isAdmin()) { toast("Only admin can import."); return; }
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  if (!confirm("This will REPLACE all existing owners. Continue?")) { ev.target.value = ""; return; }
+  try {
+    const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+    await api("DELETE", "/api/master/owners/all");
+    await Promise.all(rows.map((o) => {
+      const contact = String(o.contact || o.Contact || o["Contact No."] || "").trim();
+      const name = String(o.name || o.Name || o["Owner Name"] || "").trim();
+      return (contact && name) ? api("POST", "/api/master/owners", { contact, name }).catch(() => null) : null;
+    }).filter(Boolean));
+    await refreshMasters();
+    toast("Owners replaced.");
+  } catch (e) { toast(e.message || "Import failed"); } finally { ev.target.value = ""; }
+}
+
+function toggleOwnerIsDriver(prefix) {
+  const checked = document.getElementById(prefix + "-ocd").checked;
+  const dcon = document.getElementById(prefix + "-dcon");
+  const dname = document.getElementById(prefix + "-dname");
+  if (checked) {
+    if (dcon) { dcon.value = document.getElementById(prefix + "-ocon").value; dcon.readOnly = true; }
+    if (dname) { dname.value = document.getElementById(prefix + "-oname").value; dname.readOnly = true; }
+  } else {
+    if (dcon) dcon.readOnly = false;
+    if (dname) dname.readOnly = false;
+  }
+}
+
+function syncDriverIfOwner(prefix) {
+  const cb = document.getElementById(prefix + "-ocd");
+  if (!cb || !cb.checked) return;
+  const dcon = document.getElementById(prefix + "-dcon");
+  const dname = document.getElementById(prefix + "-dname");
+  if (dcon) dcon.value = document.getElementById(prefix + "-ocon").value;
+  if (dname) dname.value = document.getElementById(prefix + "-oname").value;
 }
 
 function mlAutoOwnerName() {
@@ -1040,6 +1217,7 @@ function exportExcel(type) {
       Party: r.party,
       Advance: r.advance,
       Balance: r.balance,
+      Commission: r.commission,
       "Driver Name": r.driverName,
       "Driver Contact": r.driverContact,
       "Owner Name": r.ownerName,

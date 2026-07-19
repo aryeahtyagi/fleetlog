@@ -85,10 +85,7 @@ public class MasterDataService {
   @Transactional
   public VehicleRowDto addVehicle(String no, String ownerContact, String ownerName) {
     SecurityUtils.requireAdmin(SecurityUtils.currentUser());
-    var vehicleNo = no != null ? no.trim().toUpperCase().replaceAll("[^A-Z0-9]", "") : "";
-    if (vehicleNo.length() > 6) {
-      vehicleNo = vehicleNo.substring(0, 6) + "-" + vehicleNo.substring(6);
-    }
+    var vehicleNo = normalizeVehicleNo(no);
     var con = ownerContact != null ? ownerContact.replaceAll("\\D", "") : "";
     var own = ownerName != null ? ownerName.trim() : "";
     if (vehicleNo.isEmpty() || con.length() != 10 || own.isEmpty()) {
@@ -103,6 +100,20 @@ public class MasterDataService {
       ownerRepository.save(new OwnerMaster(con, own));
     }
     return new VehicleRowDto(v.getId(), v.getVehicleNo(), v.getOwnerContact(), v.getOwnerName());
+  }
+
+  private static String normalizeVehicleNo(String raw) {
+    var normalized = raw != null ? raw.trim().toUpperCase().replaceAll("[^A-Z0-9]", "") : "";
+    if (normalized.length() < 9 || normalized.length() > 10) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "Vehicle number must be XXXXX-XXXX or XXXXXX-XXXX");
+    }
+    int splitAt = normalized.length() - 4;
+    if (splitAt < 5 || splitAt > 6) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "Vehicle number must be XXXXX-XXXX or XXXXXX-XXXX");
+    }
+    return normalized.substring(0, splitAt) + "-" + normalized.substring(splitAt);
   }
 
   @Transactional
@@ -137,5 +148,40 @@ public class MasterDataService {
       throw new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
     ownerRepository.deleteById(id);
+  }
+
+  @Transactional
+  public PartyRowDto addPartyWithId(long id, String name) {
+    SecurityUtils.requireAdmin(SecurityUtils.currentUser());
+    var n = name != null ? name.trim() : "";
+    if (n.isEmpty()) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Name required");
+    }
+    partyRepository.insertWithId(id, n);
+    return new PartyRowDto(id, n);
+  }
+
+  @Transactional
+  public void resetPartySequence() {
+    SecurityUtils.requireAdmin(SecurityUtils.currentUser());
+    partyRepository.resetSequence();
+  }
+
+  @Transactional
+  public void clearAllParties() {
+    SecurityUtils.requireAdmin(SecurityUtils.currentUser());
+    partyRepository.deleteAll();
+  }
+
+  @Transactional
+  public void clearAllVehicles() {
+    SecurityUtils.requireAdmin(SecurityUtils.currentUser());
+    vehicleRepository.deleteAll();
+  }
+
+  @Transactional
+  public void clearAllOwners() {
+    SecurityUtils.requireAdmin(SecurityUtils.currentUser());
+    ownerRepository.deleteAll();
   }
 }

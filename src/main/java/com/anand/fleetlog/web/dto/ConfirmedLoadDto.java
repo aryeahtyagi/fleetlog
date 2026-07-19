@@ -19,6 +19,7 @@ public record ConfirmedLoadDto(
     String party,
     String advance,
     String balance,
+    String commission,
     @JsonProperty("driverContact") String driverContact,
     @JsonProperty("driverName") String driverName,
     @JsonProperty("ownerContact") String ownerContact,

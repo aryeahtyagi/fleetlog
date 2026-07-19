@@ -18,10 +18,11 @@ import java.util.List;
 public class UserAdminService {
 
   private static final String[] COLORS = {
-    "#bf4e0a", "#1059a0", "#2d6a10", "#a06010", "#922828", "#4a2d8f", "#0f7a6e"
+    "#bf4e0a", "#1059a0", "#2d6a10", "#a06010", "#922828", "#4a2d8f", "#0f7a6e",
+    "#6a5210", "#107a6a", "#5a107a"
   };
 
-  private static final int MAX_EMPLOYEES = 6;
+  private static final int MAX_EMPLOYEES = 9;
 
   private final AppUserRepository userRepository;
   private final PasswordEncoder passwordEncoder;
@@ -77,9 +78,6 @@ public class UserAdminService {
         userRepository
             .findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-    if (u.getRole() == UserRole.ADMIN) {
-      throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cannot edit admin here");
-    }
     var lid = req.loginId().trim();
     userRepository
         .findByLoginId(lid)
@@ -92,8 +90,8 @@ public class UserAdminService {
     u.setLoginId(lid);
     u.setPasswordHash(passwordEncoder.encode(req.password()));
     userRepository.save(u);
-    return new UserRowDto(
-        u.getId(), u.getLoginId(), u.getName(), "employee", u.getColor());
+    var role = u.getRole() == UserRole.ADMIN ? "admin" : "employee";
+    return new UserRowDto(u.getId(), u.getLoginId(), u.getName(), role, u.getColor());
   }
 
   @Transactional

@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Get-ChildItem \"c:\\\\Website\\\\fleetlog\" -Recurse -Depth 1 -Name | Where-Object { $_ -match \"mvn|gradle|mvnw|gradlew\" })",
+      "PowerShell(mvn --version 2>&1)",
+      "PowerShell(java --version 2>&1)",
+      "PowerShell(Get-ChildItem \"C:\\\\Program Files\\\\JetBrains\" -Directory -Depth 2 -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match \"maven\" } | Select-Object FullName)",
+      "PowerShell(Get-ChildItem \"$env:USERPROFILE\\\\AppData\\\\Local\\\\Programs\", \"C:\\\\Program Files\" -Directory -Depth 1 -ErrorAction SilentlyContinue | Select-Object FullName)",
+      "PowerShell($mvn = \"C:\\\\Program Files\\\\JetBrains\\\\IntelliJ IDEA 2025.3.2\\\\plugins\\\\maven\\\\lib\\\\maven3\\\\bin\\\\mvn.cmd\"; Set-Location \"c:\\\\Website\\\\fleetlog\"; & $mvn spring-boot:run)",
+      "PowerShell(Get-Process -Name \"java\" -ErrorAction SilentlyContinue)",
+      "PowerShell(Stop-Process -Id 13300 -Force)",
+      "PowerShell(Stop-Process -Id 2800 -Force -ErrorAction SilentlyContinue)"
+    ]
+  }
+}

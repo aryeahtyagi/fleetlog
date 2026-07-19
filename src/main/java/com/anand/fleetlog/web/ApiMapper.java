@@ -50,6 +50,7 @@ public class ApiMapper {
         l.getParty(),
         nullToEmpty(l.getAdvance()),
         nullToEmpty(l.getBalance()),
+        nullToEmpty(l.getCommission()),
         nullToEmpty(l.getDriverContact()),
         nullToEmpty(l.getDriverName()),
         nullToEmpty(l.getOwnerContact()),
