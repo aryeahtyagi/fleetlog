@@ -1010,19 +1010,35 @@ async function deleteUser() {
 }
 
 function renderMaster() {
+  const pq = (document.getElementById("ml-party-search").value || "").toLowerCase();
+  const vq = (document.getElementById("ml-vehicle-search").value || "").toLowerCase();
+  const oq = (document.getElementById("ml-owner-search").value || "").toLowerCase();
+
   document.getElementById("ml-party").innerHTML = masterParties
+    .filter((p) => !pq || (p.name || "").toLowerCase().includes(pq))
     .map(
       (p) =>
         `<div class="ml-row party-row"><span class="ml-id">#${p.id}</span><span class="ml-key">${p.name}</span><button class="btn btn-red btn-sm" onclick="mlDel('party',${p.id})">✕</button></div>`
     )
     .join("");
   document.getElementById("ml-vehicle").innerHTML = masterVehicle
+    .filter(
+      (v) =>
+        !vq ||
+        (v.no || "").toLowerCase().includes(vq) ||
+        (v.ownerContact || "").toLowerCase().includes(vq) ||
+        (v.ownerName || "").toLowerCase().includes(vq)
+    )
     .map(
       (v) =>
         `<div class="ml-row veh-row"><span class="ml-key">${v.no}</span><span class="ml-val">${v.ownerContact}</span><span class="ml-val">${v.ownerName}</span><button class="btn btn-red btn-sm" onclick="mlDel('vehicle',${v.id})">✕</button></div>`
     )
     .join("");
   document.getElementById("ml-owner").innerHTML = masterOwner
+    .filter(
+      (o) =>
+        !oq || (o.contact || "").toLowerCase().includes(oq) || (o.name || "").toLowerCase().includes(oq)
+    )
     .map(
       (o) =>
         `<div class="ml-row own-row"><span class="ml-key">${o.contact}</span><span class="ml-val">${o.name}</span><button class="btn btn-red btn-sm" onclick="mlDel('owner',${o.id})">✕</button></div>`

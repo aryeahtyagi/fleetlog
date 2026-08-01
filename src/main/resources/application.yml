@@ -16,6 +16,9 @@ spring:
 
 server:
   port: 8080
+  servlet:
+    session:
+      timeout: 12h
 
 # Optional: set to plain text once (e.g. admin123) to re-hash the DB password for login "admin",
 # then remove this line or leave empty. Needed if admin was created with a bad/old hash.

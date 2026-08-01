@@ -387,6 +387,7 @@ tr.flagged-row td{background:#fff8f4;}
           <label class="btn btn-sm btn-blue" style="cursor:pointer;margin:0">Import<input type="file" accept=".xlsx,.xls" onchange="importParties(event)" style="display:none"/></label>
         </div>
       </div>
+      <div class="filter-bar"><input class="fi search-fi" id="ml-party-search" placeholder="Search party…" oninput="renderMaster()"/></div>
       <div class="ml-col-head party-ch"><span>ID</span><span>Party Name</span><span></span></div>
       <div class="ml-list" id="ml-party"></div>
       <div class="add-row"><input class="fi" id="ml-party-in" placeholder="Party nameâ€¦"/><button class="btn btn-primary btn-sm" onclick="mlAdd('party')">Add</button></div>
@@ -399,6 +400,7 @@ tr.flagged-row td{background:#fff8f4;}
           <label class="btn btn-sm btn-blue" style="cursor:pointer;margin:0">Import<input type="file" accept=".xlsx,.xls" onchange="importVehicles(event)" style="display:none"/></label>
         </div>
       </div>
+      <div class="filter-bar"><input class="fi search-fi" id="ml-vehicle-search" placeholder="Search vehicle no., owner…" oninput="renderMaster()"/></div>
       <div class="ml-col-head veh-ch"><span>Vehicle No.</span><span>Owner Contact</span><span>Owner Name</span><span></span></div>
       <div class="ml-list" id="ml-vehicle"></div>
       <div class="add-row">
@@ -416,6 +418,7 @@ tr.flagged-row td{background:#fff8f4;}
           <label class="btn btn-sm btn-blue" style="cursor:pointer;margin:0">Import<input type="file" accept=".xlsx,.xls" onchange="importOwners(event)" style="display:none"/></label>
         </div>
       </div>
+      <div class="filter-bar"><input class="fi search-fi" id="ml-owner-search" placeholder="Search owner, contact…" oninput="renderMaster()"/></div>
       <div class="ml-col-head own-ch"><span>Contact No.</span><span>Owner Name</span><span></span></div>
       <div class="ml-list" id="ml-owner"></div>
       <div class="add-row">
